@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do List</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .todo-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 500px;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    input {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    #taskInput {
+      width: 65%;
+    }
+    button {
+      padding: 8px 12px;
+      margin-left: 5px;
+      border: none;
+      background: #28a745;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      margin-bottom: 6px;
+      background: #f9f9f9;
+      border-radius: 6px;
+    }
+    li.completed span {
+      text-decoration: line-through;
+      color: gray;
+    }
+    .section {
+      margin-top: 20px;
+    }
+    .section h3 {
+      margin-bottom: 8px;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 4px;
+    }
+    .check-btn {
+      background: #28a745;
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-right: 5px;
+    }
+    .edit-btn {
+      background: #007bff;
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-right: 5px;
+    }
+    .delete-btn {
+      background: #dc3545;
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+    .clear-btn {
+      background: #ffc107;
+      margin-top: 10px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="todo-container">
+    <h2>📝 To-Do List</h2>
+    <input type="text" id="taskInput" placeholder="Add new task">
+    <button onclick="addTask()">Add</button>
+
+    <div class="section">
+      <h3>Active Tasks</h3>
+      <ul id="activeList"></ul>
+    </div>
+
+    <div class="section">
+      <h3>Completed Tasks</h3>
+      <ul id="completedList"></ul>
+      <button class="clear-btn" onclick="clearCompleted()">
+        <i class="fas fa-trash"></i> Clear All Completed
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const activeList = document.getElementById("activeList");
+    const completedList = document.getElementById("completedList");
+
+    window.onload = renderTasks;
+    // ajouter une tache :
+    function addTask() {
+      const taskInput = document.getElementById("taskInput");
+      const taskText = taskInput.value.trim();
+      if (taskText === "") return;
+
+      const task = { text: taskText, completed: false };
+      saveTask(task);
+      renderTasks();
+      taskInput.value = "";
+    }
+
+    function renderTasks() {
+      activeList.innerHTML = "";
+      completedList.innerHTML = "";
+
+      const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+        if (task.completed) li.classList.add("completed");
+
+        li.innerHTML = `
+          <span>${task.text}</span>
+          <div>
+            <button class="check-btn" onclick="toggleComplete(this)">
+              <i class="fas fa-check"></i>
+            </button>
+            <button class="edit-btn" onclick="editTask(this)">
+              <i class="fas fa-pen"></i>
+            </button>
+            <button class="delete-btn" onclick="deleteTask(this)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        `;
+
+        if (task.completed) {
+          completedList.appendChild(li);
+        } else {
+          activeList.appendChild(li);
+        }
+      });
+    }
+
+    function toggleComplete(button) {
+      const li = button.parentElement.parentElement;
+      const text = li.querySelector("span").innerText;
+
+      let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks = tasks.map(task =>
+        task.text === text ? { ...task, completed: !task.completed } : task
+      );
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+    //modifier la tache :
+    function editTask(button) {
+      const li = button.parentElement.parentElement;
+      const span = li.querySelector("span");
+      const oldText = span.innerText;
+
+      li.innerHTML = `
+        <input type="text" value="${oldText}">
+        <div>
+          <button class="check-btn" onclick="saveEdit(this, '${oldText}')">
+            <i class="fas fa-save"></i>
+          </button>
+          <button class="edit-btn" onclick="cancelEdit()">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    function saveEdit(button, oldText) {
+      const li = button.parentElement.parentElement;
+      const input = li.querySelector("input");
+      const newText = input.value.trim();
+      if (newText === "") return;
+
+      let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks = tasks.map(task =>
+        task.text === oldText ? { ...task, text: newText } : task
+      );
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function cancelEdit() {
+      renderTasks();
+    }
+    
+    function deleteTask(button) {
+      const li = button.parentElement.parentElement;
+      const text = li.querySelector("span").innerText;
+
+      let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks = tasks.filter(task => task.text !== text);
+
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+    // supprimer tout les taches complets : 
+    function clearCompleted() {
+      let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks = tasks.filter(task => !task.completed); 
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+    
+    function saveTask(task) {
+      let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+      tasks.push(task);
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+  </script>
+</body>
+</html>
